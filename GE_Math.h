@@ -861,6 +861,47 @@ public:
         return Quaternion(unitAxis.x * s, unitAxis.y * s, unitAxis.z * s, std::cos(halfAngle));
     }
 
+    // convert the rotation matrix to a quaternion.
+    static Quaternion fromMatrix(const Matrix &m)
+    {
+        Quaternion rotation;
+        // select the largest quaternion component to keep the divisions stable.
+        const float trace = m[0] + m[5] + m[10];
+        if (trace > m[0] && trace > m[5] && trace > m[10])
+        {
+            const float scale = 2.0f * std::sqrt(trace + 1.0f);
+            rotation = Quaternion((m[9] - m[6]) / scale,
+                                  (m[2] - m[8]) / scale,
+                                  (m[4] - m[1]) / scale,
+                                  scale / 4.0f);
+        }
+        else if (m[0] > m[5] && m[0] > m[10])
+        {
+            const float scale = 2.0f * std::sqrt(1.0f + m[0] - m[5] - m[10]);
+            rotation = Quaternion(scale / 4.0f,
+                                  (m[1] + m[4]) / scale,
+                                  (m[2] + m[8]) / scale,
+                                  (m[9] - m[6]) / scale);
+        }
+        else if (m[5] > m[10])
+        {
+            const float scale = 2.0f * std::sqrt(1.0f + m[5] - m[0] - m[10]);
+            rotation = Quaternion((m[1] + m[4]) / scale,
+                                  scale / 4.0f,
+                                  (m[6] + m[9]) / scale,
+                                  (m[2] - m[8]) / scale);
+        }
+        else
+        {
+            const float scale = 2.0f * std::sqrt(1.0f + m[10] - m[0] - m[5]);
+            rotation = Quaternion((m[2] + m[8]) / scale,
+                                  (m[6] + m[9]) / scale,
+                                  scale / 4.0f,
+                                  (m[4] - m[1]) / scale);
+        }
+        return rotation.normalize();
+    }
+
     static Quaternion slerp(const Quaternion &first, const Quaternion &second, float t)
     {
         const Quaternion q1 = first.normalize();
